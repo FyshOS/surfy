@@ -29,7 +29,7 @@ func main() {
 	urlEntry.SetText(homeURL)
 
 	navigate := func(u string) {
-		parsed, err := url.Parse(u)
+		parsed, err := getURL(u)
 		if err != nil {
 			dialog.ShowError(err, w)
 			return
