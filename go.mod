@@ -3,7 +3,7 @@ module fyshos.com/surfy
 go 1.19
 
 require (
-	apptrix.org/components v0.0.0
+	apptrix.org/components v0.0.0-20260308143115-57e501e5ee2a
 	fyne.io/fyne/v2 v2.7.3
 )
 
@@ -41,5 +41,3 @@ require (
 	golang.org/x/text v0.22.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace apptrix.org/components => ../../Apptrix/components
