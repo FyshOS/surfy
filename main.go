@@ -23,10 +23,16 @@ func main() {
 	w.SetPadded(false)
 	w.Resize(fyne.NewSize(1024, 768))
 
-	var engine webview.WebView
-
 	urlEntry := widget.NewEntry()
 	urlEntry.SetText(homeURL)
+
+	engine, err := webview.NewWebView(w)
+	if err != nil {
+		dialog.ShowError(err, w)
+	} else {
+		u, _ := url.Parse(homeURL)
+		engine.Load(u)
+	}
 
 	navigate := func(u string) {
 		parsed, err := getURL(u)
@@ -35,37 +41,24 @@ func main() {
 			return
 		}
 
-		if engine != nil {
-			engine.Load(parsed)
-		}
+		engine.Load(parsed)
 	}
 
 	urlEntry.OnSubmitted = func(url string) {
 		navigate(url)
 	}
 
-	backBtn := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), func() {
-		if engine != nil {
-			engine.Back()
-		}
-	})
-	fwdBtn := widget.NewButtonWithIcon("", theme.NavigateNextIcon(), func() {
-		if engine != nil {
-			engine.Forward()
-		}
-	})
+	backBtn := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), engine.Back)
+	fwdBtn := widget.NewButtonWithIcon("", theme.NavigateNextIcon(), engine.Forward)
 	var loading bool
 	refreshBtn := widget.NewButtonWithIcon("", theme.ViewRefreshIcon(), func() {
-		if engine == nil {
-			return
-		}
 		if loading {
 			engine.Stop()
 		} else {
 			engine.Reload()
 		}
 	})
-	icon := canvas.NewImageFromFile("Icon.png")
+	icon := canvas.NewImageFromResource(a.Icon())
 	icon.SetMinSize(refreshBtn.MinSize())
 	wait := widget.NewActivity()
 	wait.Hide()
@@ -80,29 +73,10 @@ func main() {
 		urlEntry,
 	)
 
-	placeholder := widget.NewLabel("")
-	content := container.NewBorder(toolbar, nil, nil, nil, placeholder)
+	content := container.NewBorder(toolbar, nil, nil, nil, engine)
 	w.SetContent(content)
 
 	go func() {
-		time.Sleep(100 * time.Millisecond)
-
-		fyne.Do(func() {
-			view, err := webview.NewWebView(w)
-
-			if err != nil {
-				dialog.ShowError(err, w)
-			}
-			if view != nil {
-				engine = view
-				content.Objects[0] = engine
-				content.Refresh()
-
-				u, _ := url.Parse(homeURL)
-				engine.Load(u)
-			}
-		})
-
 		// Poll loading state and URL changes
 		var lastURL *url.URL
 		for {
