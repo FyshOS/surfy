@@ -1,5 +1,5 @@
-apptrix.org/components v0.0.0-20260310180946-4cd6ca619238 h1:IONpsSif5BDQGRe/nRJPmsi6sko5g2cLxff20vxGji8=
-apptrix.org/components v0.0.0-20260310180946-4cd6ca619238/go.mod h1:ea3jAkbnJjt1UPLX4O52LWljGQ6OgZcGfWiduFWGA6c=
+apptrix.org/components v0.0.0-20260311135535-2788ba2f2071 h1:xcp8hyn82N3/T51dyQ3SrhCCTaMeFjNifJnd9/k9wDc=
+apptrix.org/components v0.0.0-20260311135535-2788ba2f2071/go.mod h1:ea3jAkbnJjt1UPLX4O52LWljGQ6OgZcGfWiduFWGA6c=
 fyne.io/fyne/v2 v2.7.3 h1:xBT/iYbdnNHONWO38fZMBrVBiJG8rV/Jypmy4tVfRWE=
 fyne.io/fyne/v2 v2.7.3/go.mod h1:gu+dlIcZWSzKZmnrY8Fbnj2Hirabv2ek+AKsfQ2bBlw=
 fyne.io/systray v1.12.0 h1:CA1Kk0e2zwFlxtc02L3QFSiIbxJ/P0n582YrZHT7aTM=
