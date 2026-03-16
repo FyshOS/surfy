@@ -15,18 +15,18 @@ import (
 	"apptrix.org/components/widget/webview"
 )
 
-const homeURL = "https://google.com"
+const homeURL = "https://start.duckduckgo.com/"
 
 func main() {
 	a := app.NewWithID("com.fyshos.surfy")
 	w := a.NewWindow("Surfy")
 	w.SetPadded(false)
-	w.Resize(fyne.NewSize(1024, 768))
+	w.Resize(fyne.NewSize(850, 680))
 
 	urlEntry := widget.NewEntry()
 	urlEntry.SetText(homeURL)
 
-	engine, err := webview.NewWebView(w)
+	engine, err := webview.New(w)
 	if err != nil {
 		dialog.ShowError(err, w)
 	} else {

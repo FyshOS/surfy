@@ -3,7 +3,7 @@ module fyshos.com/surfy
 go 1.19
 
 require (
-	apptrix.org/components v0.0.0-20260311135535-2788ba2f2071
+	apptrix.org/components v0.0.0-20260316201031-5502ebf6f5f2
 	fyne.io/fyne/v2 v2.7.3
 	github.com/stretchr/testify v1.11.1
 )
