@@ -2,9 +2,12 @@ package main
 
 import (
 	"bytes"
+	_ "embed"
+	"encoding/base64"
 	"image"
 	"image/png"
 	"net/url"
+	"strings"
 	"sync"
 	"time"
 
@@ -18,9 +21,14 @@ import (
 	"fyne.io/fyne/v2/widget"
 
 	"apptrix.org/components/widget/webview"
+	"github.com/nfnt/resize"
 )
 
-const homeURL = "https://start.duckduckgo.com/"
+// newTabHTML is the offline "About Surfy" placeholder for new tabs. The
+// "./Icon.png" token is replaced with the app icon as a data URI at startup.
+//
+//go:embed newtab.html
+var newTabHTML string
 
 // tab couples a web engine with its tab item and the last state we observed,
 // so the polling loop can detect title/URL/loading changes per tab.
@@ -39,6 +47,13 @@ func main() {
 	w.Resize(fyne.NewSize(850, 680))
 
 	urlEntry := widget.NewEntry()
+
+	// newTabURL is the parsed data URL for the offline new-tab page; opening it
+	// avoids a network round-trip and never appears in the address bar.
+	logo := "data:image/png;base64," + base64.StdEncoding.EncodeToString(newTabLogo(a))
+	page := strings.Replace(newTabHTML, "./Icon.png", logo, 1)
+	newTabURL, _ := url.Parse("data:text/html;base64," +
+		base64.StdEncoding.EncodeToString([]byte(page)))
 
 	tabs := container.NewDocTabs()
 	var (
@@ -132,9 +147,11 @@ func main() {
 			wait.Hide()
 			wait.Stop()
 		}
-		if t.lastURL != nil {
+		if t.lastURL != nil && t.lastURL.String() != newTabURL.String() {
 			urlEntry.SetText(t.lastURL.String())
-		} else {
+		} else if w.Canvas().Focused() != urlEntry {
+			// New-tab page: keep the bar empty, but never wipe an address the
+			// user is mid-way through typing into the focused bar.
 			urlEntry.SetText("")
 		}
 		if t.lastTitle != "" {
@@ -174,7 +191,7 @@ func main() {
 	}
 
 	// newTab builds a fresh tab loading the given URL but does not insert it.
-	newTab := func(u string) *tab {
+	newTab := func(u *url.URL) *tab {
 		engine, err := webview.New(w)
 		if err != nil {
 			dialog.ShowError(err, w)
@@ -195,21 +212,24 @@ func main() {
 			// The webview fires these hooks on the Fyne goroutine.
 			engine.SetOnTitleChanged(func(s string) { setTabTitle(t, s) })
 			engine.SetOnFaviconChanged(func(icon image.Image) { setTabIcon(t, icon) })
-			if parsed, err := getURL(u); err == nil {
-				engine.Load(parsed)
+			if u != nil {
+				engine.Load(u)
 			}
 		}
 		return t
 	}
 
-	addTab := func(u string) {
+	addTab := func(u *url.URL) {
 		t := newTab(u)
 		tabs.Append(t.item)
 		tabs.Select(t.item)
+		w.Canvas().Focus(urlEntry) // ready to type in the new tab
 	}
 
 	tabs.CreateTab = func() *container.TabItem {
-		return newTab(homeURL).item // DocTabs appends and selects it for us
+		t := newTab(newTabURL) // DocTabs appends and selects it for us
+		w.Canvas().Focus(urlEntry)
+		return t.item
 	}
 	tabs.OnSelected = func(*container.TabItem) {
 		syncToolbar(current())
@@ -228,13 +248,13 @@ func main() {
 		}
 		// Never leave the window without a tab.
 		if empty {
-			addTab(homeURL)
+			addTab(newTabURL)
 		}
 	}
 
 	// Keyboard shortcuts: Ctrl+T new tab, Ctrl+W close current tab.
 	w.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierControl}, func(fyne.Shortcut) {
-		addTab(homeURL)
+		addTab(newTabURL)
 	})
 	w.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyW, Modifier: fyne.KeyModifierControl}, func(fyne.Shortcut) {
 		if sel := tabs.Selected(); sel != nil {
@@ -246,7 +266,7 @@ func main() {
 	content := container.NewBorder(toolbar, nil, nil, nil, tabs)
 	w.SetContent(content)
 
-	addTab(homeURL)
+	addTab(newTabURL)
 
 	go func() {
 		// Poll each tab for URL/title/loading changes. Per-tab polling keeps
@@ -297,6 +317,25 @@ func main() {
 	}()
 
 	w.ShowAndRun()
+}
+
+// newTabLogo returns the app icon downscaled to a sensible size for embedding
+// in the new-tab page, so the data URL stays small. It falls back to the raw
+// icon bytes if the image cannot be decoded or re-encoded.
+func newTabLogo(a fyne.App) []byte {
+	if a == nil || a.Metadata().Icon == nil {
+		return nil
+	}
+	iconBytes := a.Metadata().Icon.Content()
+	img, err := png.Decode(bytes.NewReader(iconBytes))
+	if err != nil {
+		return iconBytes
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, resize.Resize(128, 128, img, resize.Lanczos3)); err != nil {
+		return iconBytes
+	}
+	return buf.Bytes()
 }
 
 // iconResource encodes a favicon image as a Fyne resource for use as a tab

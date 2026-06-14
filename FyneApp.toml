@@ -1,5 +1,6 @@
 [Details]
 Name = "surfy"
+Icon = "Icon.png"
 ID = "com.fyshos.surfy"
 Version = "0.0.0"
 Build = 0
