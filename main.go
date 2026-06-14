@@ -46,7 +46,9 @@ func main() {
 	w.SetPadded(false)
 	w.Resize(fyne.NewSize(850, 680))
 
-	urlEntry := widget.NewEntry()
+	urlEntry := &shortcutEntry{}
+	urlEntry.ExtendBaseWidget(urlEntry)
+	urlEntry.customShortcuts = map[fyne.Shortcut]func(shortcut fyne.Shortcut){}
 
 	// newTabURL is the parsed data URL for the offline new-tab page; opening it
 	// avoids a network round-trip and never appears in the address bar.
@@ -253,10 +255,14 @@ func main() {
 	}
 
 	// Keyboard shortcuts: Ctrl+T new tab, Ctrl+W close current tab.
-	w.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierControl}, func(fyne.Shortcut) {
+	addShortcut := func(sh fyne.Shortcut, fn func(shortcut fyne.Shortcut)) {
+		w.Canvas().AddShortcut(sh, fn)
+		urlEntry.customShortcuts[sh] = fn
+	}
+	addShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierShortcutDefault}, func(fyne.Shortcut) {
 		addTab(newTabURL)
 	})
-	w.Canvas().AddShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyW, Modifier: fyne.KeyModifierControl}, func(fyne.Shortcut) {
+	addShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyW, Modifier: fyne.KeyModifierShortcutDefault}, func(fyne.Shortcut) {
 		if sel := tabs.Selected(); sel != nil {
 			tabs.Remove(sel)
 			tabs.OnClosed(sel)
