@@ -144,8 +144,12 @@ func main() {
 			refreshBtn.SetIcon(theme.MediaStopIcon())
 			wait.Start()
 			wait.Show()
+			icon.Translucency = 0.35
+			icon.Refresh()
 		} else {
 			refreshBtn.SetIcon(theme.ViewRefreshIcon())
+			icon.Translucency = 0.0
+			icon.Refresh()
 			wait.Hide()
 			wait.Stop()
 		}
@@ -244,9 +248,7 @@ func main() {
 		tabsMu.Unlock()
 		// Release the engine's resources if the platform supports it.
 		if closed != nil {
-			if c, ok := closed.engine.(interface{ Close() }); ok {
-				c.Close()
-			}
+			closed.engine.Close()
 		}
 		// Never leave the window without a tab.
 		if empty {
