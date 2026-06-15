@@ -261,6 +261,9 @@ func main() {
 		w.Canvas().AddShortcut(sh, fn)
 		urlEntry.customShortcuts[sh] = fn
 	}
+	addShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyR, Modifier: fyne.KeyModifierShortcutDefault}, func(fyne.Shortcut) {
+		tabs.Selected().Content.(webview.WebView).Reload()
+	})
 	addShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierShortcutDefault}, func(fyne.Shortcut) {
 		addTab(newTabURL)
 	})
