@@ -1,5 +1,5 @@
 [Details]
-Name = "surfy"
+Name = "Surfy"
 Icon = "Icon.png"
 ID = "com.fyshos.surfy"
 Version = "0.0.0"
@@ -7,3 +7,6 @@ Build = 0
 
 [Migrations]
 fyneDo = true
+
+[LinuxAndBSD]
+Categories = ["Network"]

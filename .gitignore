@@ -1,4 +1,3 @@
 .idea
-surfy
-Surfy.app
-Surfy.exe
+/surfy*
+/Surfy*
