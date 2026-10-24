@@ -127,7 +127,8 @@ func main() {
 		navigate(urlEntry.Text)
 	})
 
-	toolbar := container.NewBorder(nil, nil,
+	toolbar := container.NewBorder(
+		nil, nil,
 		container.NewHBox(backBtn, fwdBtn, refreshBtn),
 		container.NewHBox(goBtn, container.NewStack(icon, wait)),
 		urlEntry,
