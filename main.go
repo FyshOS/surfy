@@ -197,6 +197,47 @@ func main() {
 		tabs.Refresh()
 	}
 
+	// A page that goes fullscreen takes over the whole window, remove chrome and expand.
+	var (
+		content       fyne.CanvasObject // the normal window content, set below
+		fullscreenTab *tab
+		windowedSize  fyne.Size // window size to return to after fullscreen
+	)
+	leaveFullscreen := func() {
+		if fullscreenTab == nil {
+			return
+		}
+		fullscreenTab = nil
+		w.SetFullScreen(false)
+		w.SetContent(content)
+		tabs.Refresh() // re-lay the web view back into its tab
+		// Leaving fullscreen does not reliably restore the old window size
+		// (it can stay screen-sized), so put it back explicitly.
+		w.Resize(windowedSize)
+	}
+	setTabFullscreen := func(t *tab, on bool) {
+		if !on {
+			if t == fullscreenTab {
+				leaveFullscreen()
+			}
+			return
+		}
+		if t != current() {
+			t.engine.ExitFullscreen() // a background tab may not take over the window
+			return
+		}
+		if fullscreenTab == nil {
+			windowedSize = w.Canvas().Size()
+		}
+		fullscreenTab = t
+		w.SetContent(t.engine)
+		w.SetFullScreen(true)
+		// Keep the keyboard with the page so Escape leaves fullscreen.
+		if f, ok := t.engine.(fyne.Focusable); ok {
+			w.Canvas().Focus(f)
+		}
+	}
+
 	// newTab builds a fresh tab loading the given URL but does not insert it.
 	newTab := func(u *url.URL) *tab {
 		engine, err := webview.New(w)
@@ -219,6 +260,7 @@ func main() {
 			// The webview fires these hooks on the Fyne goroutine.
 			engine.SetOnTitleChanged(func(s string) { setTabTitle(t, s) })
 			engine.SetOnFaviconChanged(func(icon image.Image) { setTabIcon(t, icon) })
+			engine.SetOnFullscreenChanged(func(on bool) { setTabFullscreen(t, on) })
 			if u != nil {
 				engine.Load(u)
 			}
@@ -239,6 +281,12 @@ func main() {
 		return t.item
 	}
 	tabs.OnSelected = func(*container.TabItem) {
+		// Switching away from a fullscreen page (e.g. Ctrl+T) brings the
+		// browser chrome back and takes the page out of fullscreen.
+		if t := fullscreenTab; t != nil && t != current() {
+			leaveFullscreen()
+			t.engine.ExitFullscreen()
+		}
 		syncToolbar(current())
 	}
 	tabs.OnClosed = func(item *container.TabItem) {
@@ -249,6 +297,9 @@ func main() {
 		tabsMu.Unlock()
 		// Release the engine's resources if the platform supports it.
 		if closed != nil {
+			if closed == fullscreenTab {
+				leaveFullscreen()
+			}
 			closed.engine.Close()
 		}
 		// Never leave the window without a tab.
@@ -275,7 +326,7 @@ func main() {
 		}
 	})
 
-	content := container.NewBorder(toolbar, nil, nil, nil, tabs)
+	content = container.NewBorder(toolbar, nil, nil, nil, tabs)
 	w.SetContent(content)
 
 	addTab(newTabURL)
