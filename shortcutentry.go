@@ -1,8 +1,11 @@
 package main
 
 import (
+	"runtime"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
+	"fyne.io/fyne/v2/driver/mobile"
 	"fyne.io/fyne/v2/widget"
 )
 
@@ -26,4 +29,14 @@ func (e *shortcutEntry) TypedShortcut(s fyne.Shortcut) {
 	}
 
 	e.Entry.TypedShortcut(s)
+}
+
+// Keyboard requests the default keyboard on iOS. Fyne's single-line keyboard
+// there has a "Done" return key that only dismisses the keyboard without
+// delivering a Return key event, so OnSubmitted would never fire.
+func (e *shortcutEntry) Keyboard() mobile.KeyboardType {
+	if runtime.GOOS == "ios" {
+		return mobile.DefaultKeyboard
+	}
+	return e.Entry.Keyboard()
 }

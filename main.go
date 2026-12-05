@@ -137,7 +137,12 @@ func main() {
 		t.engine.Load(parsed)
 	}
 
-	urlEntry.OnSubmitted = navigate
+	urlEntry.OnSubmitted = func(s string) {
+		if fyne.CurrentDevice().IsMobile() {
+			w.Canvas().Unfocus() // dismiss the on-screen keyboard
+		}
+		navigate(s)
+	}
 
 	var loading bool // loading state of the active tab, mirrored on the toolbar
 	backBtn := widget.NewButtonWithIcon("", theme.NavigateBackIcon(), func() {

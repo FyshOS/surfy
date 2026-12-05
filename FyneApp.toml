@@ -2,8 +2,8 @@
 Name = "Surfy"
 Icon = "Icon.png"
 ID = "com.fyshos.surfy"
-Version = "0.0.1"
-Build = 2
+Version = "0.0.2"
+Build = 3
 
 [Migrations]
 fyneDo = true
