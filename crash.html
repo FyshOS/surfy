@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page crashed</title>
+<style>
+html, body { height: 100%; margin: 0; }
+body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	font-family: system-ui, -apple-system, sans-serif;
+	color: #444;
+	background: #fafafa;
+	text-align: center;
+}
+a, a:visited { color: #1a6fd0; }
+@media (prefers-color-scheme: dark) {
+	body { color: #bbb; background: #1e1e1e; }
+	a, a:visited { color: #6ab0ff; }
+}
+img { width: 128px; height: 128px; margin-bottom: 1rem; }
+h1 { font-size: 2.6rem; font-weight: 600; margin: 0 0 .3rem; }
+p { margin: 0 1rem .4rem; opacity: .7; }
+code { word-break: break-all; }
+</style>
+</head>
+<body>
+<img src="./img/surfy-sad.png" alt="Surfy, wiped out">
+<h1>Wipeout!</h1>
+<p>This page stopped working: the web process {{reason}}.</p>
+<p><code>{{url}}</code></p>
+<p>{{retry}}</p>
+</body>
+</html>

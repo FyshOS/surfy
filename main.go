@@ -4,6 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/base64"
+	"html"
 	"image"
 	"image/png"
 	"net/url"
@@ -30,6 +31,24 @@ import (
 //go:embed newtab.html
 var newTabHTML string
 
+// crashHTML is the page shown in place of one whose web process died. Its
+// "./img/surfy-sad.png" token is replaced with sadPNG as a data URI, and it also
+// carries {{reason}}, {{url}} and {{retry}}.
+//
+//go:embed crash.html
+var crashHTML string
+
+// sadPNG is the app icon looking the worse for wear, for the crash page.
+//
+//go:embed img/surfy-sad.png
+var sadPNG []byte
+
+// iconPNG is the app icon, embedded directly so the new-tab logo works in a
+// plain "go build" binary, where Fyne's app metadata carries no icon.
+//
+//go:embed Icon.png
+var iconPNG []byte
+
 // tab couples a web engine with its tab item and the last state we observed,
 // so the polling loop can detect title/URL/loading changes per tab.
 type tab struct {
@@ -38,6 +57,30 @@ type tab struct {
 	lastURL   *url.URL
 	loading   bool
 	lastTitle string
+
+	// crashedURL is the page whose web process died and crashPage the error
+	// page loaded in its place; both are unset once the tab moves on. Only
+	// touched on the Fyne thread.
+	crashedURL *url.URL
+	crashPage  string
+}
+
+// displayURL is the address to show for the tab: the page that crashed while
+// its error page is up, rather than that page's own data URL.
+func (t *tab) displayURL() *url.URL {
+	if t.crashedURL != nil && t.lastURL != nil && t.lastURL.String() == t.crashPage {
+		return t.crashedURL
+	}
+	return t.lastURL
+}
+
+// reload reloads the tab, retrying the crashed page if its error page is up.
+func (t *tab) reload() {
+	if u := t.displayURL(); u != t.lastURL {
+		t.engine.Load(u)
+		return
+	}
+	t.engine.Reload()
 }
 
 func main() {
@@ -52,7 +95,7 @@ func main() {
 
 	// newTabURL is the parsed data URL for the offline new-tab page; opening it
 	// avoids a network round-trip and never appears in the address bar.
-	logo := "data:image/png;base64," + base64.StdEncoding.EncodeToString(newTabLogo(a))
+	logo := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pageLogo(iconPNG))
 	page := strings.Replace(newTabHTML, "./Icon.png", logo, 1)
 	newTabURL, _ := url.Parse("data:text/html;base64," +
 		base64.StdEncoding.EncodeToString([]byte(page)))
@@ -115,7 +158,7 @@ func main() {
 		if loading {
 			t.engine.Stop()
 		} else {
-			t.engine.Reload()
+			t.reload()
 		}
 	})
 	icon := canvas.NewImageFromResource(a.Icon())
@@ -154,8 +197,8 @@ func main() {
 			wait.Hide()
 			wait.Stop()
 		}
-		if t.lastURL != nil && t.lastURL.String() != newTabURL.String() {
-			urlEntry.SetText(t.lastURL.String())
+		if u := t.displayURL(); u != nil && u.String() != newTabURL.String() {
+			urlEntry.SetText(u.String())
 		} else if w.Canvas().Focused() != urlEntry {
 			// New-tab page: keep the bar empty, but never wipe an address the
 			// user is mid-way through typing into the focused bar.
@@ -238,6 +281,41 @@ func main() {
 		}
 	}
 
+	sadLogo := "data:image/png;base64," + base64.StdEncoding.EncodeToString(pageLogo(sadPNG))
+
+	// showCrash replaces a page whose web process died with an error page.
+	// The webview leaves the dead page alone once we handle its crashes, so a
+	// page that always crashes cannot spin in a reload loop. Must run on the
+	// Fyne thread.
+	showCrash := func(t *tab, reason string) {
+		failed := t.engine.CurrentURL()
+		if failed == nil || failed.String() == "" {
+			failed = t.lastURL // the engine can forget its URL in the crash
+		}
+		if failed != nil && t.crashPage != "" && failed.String() == t.crashPage {
+			return // the error page itself died: loading it again would loop
+		}
+
+		shown, retry := "", "Reload to try again."
+		if failed != nil && failed.String() != newTabURL.String() {
+			shown = html.EscapeString(failed.String())
+			if failed.Scheme == "http" || failed.Scheme == "https" {
+				retry = `<a href="` + shown + `">Try again</a>`
+			}
+		}
+		page := strings.NewReplacer(
+			"./img/surfy-sad.png", sadLogo,
+			"{{reason}}", html.EscapeString(reason),
+			"{{url}}", shown,
+			"{{retry}}", retry,
+		).Replace(crashHTML)
+		crashURL, _ := url.Parse("data:text/html;base64," +
+			base64.StdEncoding.EncodeToString([]byte(page)))
+
+		t.crashedURL, t.crashPage = failed, crashURL.String()
+		t.engine.Load(crashURL)
+	}
+
 	// newTab builds a fresh tab loading the given URL but does not insert it.
 	newTab := func(u *url.URL) *tab {
 		engine, err := webview.New(w)
@@ -261,6 +339,7 @@ func main() {
 			engine.SetOnTitleChanged(func(s string) { setTabTitle(t, s) })
 			engine.SetOnFaviconChanged(func(icon image.Image) { setTabIcon(t, icon) })
 			engine.SetOnFullscreenChanged(func(on bool) { setTabFullscreen(t, on) })
+			engine.SetOnCrashed(func(reason string) { showCrash(t, reason) })
 			if u != nil {
 				engine.Load(u)
 			}
@@ -314,7 +393,9 @@ func main() {
 		urlEntry.customShortcuts[sh] = fn
 	}
 	addShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyR, Modifier: fyne.KeyModifierShortcutDefault}, func(fyne.Shortcut) {
-		tabs.Selected().Content.(webview.WebView).Reload()
+		if t := current(); t != nil && t.engine != nil {
+			t.reload()
+		}
 	})
 	addShortcut(&desktop.CustomShortcut{KeyName: fyne.KeyT, Modifier: fyne.KeyModifierShortcutDefault}, func(fyne.Shortcut) {
 		addTab(newTabURL)
@@ -352,6 +433,9 @@ func main() {
 				nowLoading := t.engine.Loading()
 				currentURL := t.engine.CurrentURL()
 
+				if currentURL != nil && currentURL.String() == "" {
+					currentURL = nil // the engine reports no URL while it has no page
+				}
 				urlChanged := currentURL != nil && (t.lastURL == nil || currentURL.String() != t.lastURL.String())
 				loadChanged := nowLoading != t.loading
 				if !urlChanged && !loadChanged {
@@ -365,6 +449,12 @@ func main() {
 
 				t, isActive := t, t == active
 				fyne.Do(func() {
+					// Navigating away from a crash's error page ends the crash.
+					// (The crashed page's own URL can still be reported late.)
+					if urlChanged && currentURL.String() != t.crashPage &&
+						(t.crashedURL == nil || currentURL.String() != t.crashedURL.String()) {
+						t.crashedURL, t.crashPage = nil, ""
+					}
 					// Titles normally arrive via SetOnTitleChanged; refresh on
 					// navigation too so the host fallback tracks the new URL on
 					// platforms that don't report page titles.
@@ -382,21 +472,17 @@ func main() {
 	w.ShowAndRun()
 }
 
-// newTabLogo returns the app icon downscaled to a sensible size for embedding
-// in the new-tab page, so the data URL stays small. It falls back to the raw
-// icon bytes if the image cannot be decoded or re-encoded.
-func newTabLogo(a fyne.App) []byte {
-	if a == nil || a.Metadata().Icon == nil {
-		return nil
-	}
-	iconBytes := a.Metadata().Icon.Content()
-	img, err := png.Decode(bytes.NewReader(iconBytes))
+// pageLogo returns a PNG logo downscaled to a sensible size for embedding in
+// one of the built-in pages, so the data URL stays small. It falls back to the
+// raw bytes if the image cannot be decoded or re-encoded.
+func pageLogo(src []byte) []byte {
+	img, err := png.Decode(bytes.NewReader(src))
 	if err != nil {
-		return iconBytes
+		return src
 	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, resize.Resize(128, 128, img, resize.Lanczos3)); err != nil {
-		return iconBytes
+		return src
 	}
 	return buf.Bytes()
 }
