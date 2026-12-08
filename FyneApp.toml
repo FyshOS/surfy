@@ -1,13 +1,16 @@
 [Details]
-Name = "Surfy"
 Icon = "Icon.png"
+Name = "Surfy"
 ID = "com.fyshos.surfy"
 Version = "0.0.2"
-Build = 3
+Build = 21
 
-[Migrations]
-fyneDo = true
+[AdaptiveIcon]
+Foreground = "Icon.png"
 
 [LinuxAndBSD]
 Categories = ["Network"]
 Comment = "Internet browser"
+
+[Migrations]
+fyneDo = true

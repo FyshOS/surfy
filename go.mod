@@ -3,7 +3,7 @@ module fyshos.com/surfy
 go 1.22.0
 
 require (
-	apptrix.org/components v0.0.0-20261208100941-3dfab91f43e9
+	apptrix.org/components v0.0.0-20261208130329-6e4e3369ade9
 	fyne.io/fyne/v2 v2.8.4-rc2
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
 	github.com/stretchr/testify v1.11.1
@@ -12,7 +12,7 @@ require (
 require (
 	fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4 // indirect
 	github.com/BurntSushi/toml v1.6.0 // indirect
-	github.com/FyshOS/fancyfs v0.0.1 // indirect
+	github.com/FyshOS/fancyfs v0.0.2 // indirect
 	github.com/anthonynsimon/bild v0.14.0 // indirect
 	github.com/clipperhouse/uax29/v2 v2.2.0 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
