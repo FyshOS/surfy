@@ -2,7 +2,7 @@
 Icon = "Icon.png"
 Name = "Surfy"
 ID = "com.fyshos.surfy"
-Version = "0.0.2"
+Version = "0.0.3"
 Build = 21
 
 [AdaptiveIcon]

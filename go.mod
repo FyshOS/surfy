@@ -4,7 +4,7 @@ go 1.22.0
 
 require (
 	apptrix.org/components v0.0.0-20261208130329-6e4e3369ade9
-	fyne.io/fyne/v2 v2.8.4-rc2
+	fyne.io/fyne/v2 v2.8.4
 	github.com/nfnt/resize v0.0.0-20180221191011-83c6a9932646
 	github.com/stretchr/testify v1.11.1
 )
