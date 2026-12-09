@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Page crashed</title>
 <style>
+/* Colours use light-dark(), which follows the used color-scheme.
+   Works around shortfalls of the Linux wpe_fdo webview. */
+:root { color-scheme: light dark; }
 html, body { height: 100%; margin: 0; }
 body {
 	display: flex;
@@ -21,6 +24,8 @@ a, a:visited { color: #1a6fd0; }
 	body { color: #bbb; background: #1e1e1e; }
 	a, a:visited { color: #6ab0ff; }
 }
+body { color: light-dark(#444, #bbb); background: light-dark(#fafafa, #1e1e1e); }
+a, a:visited { color: light-dark(#1a6fd0, #6ab0ff); }
 img { width: 128px; height: 128px; margin-bottom: 1rem; }
 h1 { font-size: 2.6rem; font-weight: 600; margin: 0 0 .3rem; }
 p { margin: 0 1rem .4rem; opacity: .7; }
